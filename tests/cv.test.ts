@@ -11,7 +11,7 @@ describe("CV templates and assets", () => {
     expect(templates).toHaveLength(30);
     expect(new Set(templates.map((item) => [item.layout,item.heading,item.header,item.typography].join("/"))).size).toBe(30);
     expect(templates.filter((item) => item.tier === "free").map((item) => item.id)).toEqual([...freeTemplateIds]);
-    expect(templates.filter((item) => item.tier === "free").every((item) => item.ats_safe && item.columns === 1 && !item.supports_photo)).toBe(true);
+    expect(templates.filter((item) => item.tier === "free").every((item) => item.ats_safe && item.columns === 1 && item.supports_photo)).toBe(true);
     for (const dictionary of Object.values(cv)) expect(Object.keys(dictionary)).toEqual(Object.keys(cv.en));
   });
 

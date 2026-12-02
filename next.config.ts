@@ -5,7 +5,11 @@ const config: NextConfig = {
   agentRules: false,
   devIndicators: false,
   poweredByHeader: false,
-  outputFileTracingIncludes: { "/api/cv/pdf": ["./public/fonts/inter-4.1-cv.woff2"] },
+  serverExternalPackages: ["pdfjs-dist"],
+  outputFileTracingIncludes: {
+    "/api/cv/pdf": ["./public/fonts/inter-4.1-cv.woff2"],
+    "/api/cv/import": ["./services/pdf-renderer/extract.mjs", "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
+  },
   images: { dangerouslyAllowSVG: false },
   async headers() {
     return [{

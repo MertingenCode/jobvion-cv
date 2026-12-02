@@ -88,7 +88,7 @@ export const templates: readonly Template[] = blueprints.map(([id, name, layout,
   return {
     id, name, layout, heading, header, typography, accent: palette[accent], color: colorTreatments[id] ?? "classic",
     columns: layout === "linear" ? 1 : 2,
-    supports_photo: photo, ats_safe: free, rtl_ready: false, languages,
+    supports_photo: free || photo, ats_safe: free, rtl_ready: false, languages,
     tier: free ? "free" : "premium",
   };
 });

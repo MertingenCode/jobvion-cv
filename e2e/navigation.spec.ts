@@ -9,7 +9,7 @@ test("uses a collapsible menu on phones and inline navigation on desktop", async
   await expect(trigger).toBeVisible();
   await expect(mobileLinks).toBeHidden();
   await trigger.click();
-  await expect(mobileLinks.getByRole("link")).toHaveCount(6);
+  await expect(mobileLinks.getByRole("link")).toHaveCount(10);
   const score = mobileLinks.getByRole("link", { name: "CV puanı" });
   await score.focus();
   await page.keyboard.press("Escape");
@@ -44,6 +44,6 @@ test("wraps blog languages and legal links into separate touch targets", async (
       else expect(box.top - previous.bottom).toBeGreaterThanOrEqual(8);
     }
   }
-  await page.getByRole("link", { name: "Kullanım koşulları", exact: true }).click();
+  await page.locator(".article-links").getByRole("link", { name: "Kullanım koşulları", exact: true }).click();
   await expect(page).toHaveURL(/\/tr\/legal\/terms$/);
 });

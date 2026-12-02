@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
@@ -17,7 +18,7 @@ function Field({ label, children }: { label: FieldKey; children: (id: string) =>
 
 const limits: Record<Section, number> = { experience: 12, education: 10, projects: 10, certificates: 10, languages: 10 };
 
-export function ProfileForm({ profile, update }: { profile: Profile; update: (profile: Profile) => void }) {
+export function ProfileForm({ profile, update, panel }: { profile: Profile; update: (profile: Profile) => void; panel?: "basics" | "background" | "sections" }) {
   const t = useTranslations("cv");
   const [primary, contact] = [["name", "title"] as const, ["email", "phone", "location", "website"] as const];
   const maxLength = { name: 120, title: 140, email: 254, phone: 50, location: 140, website: 254 };
@@ -27,10 +28,9 @@ export function ProfileForm({ profile, update }: { profile: Profile; update: (pr
       maxLength={maxLength[field]} type={field === "phone" ? "tel" : field === "email" ? "email" : "text"}
       onChange={(event) => update({ ...profile, [field]: event.target.value })} />}</Field>;
   }
-  return <div className="cv-fields">
-    <div className="cv-field-grid">{primary.map(basic)}{contact.map(basic)}</div>
-    <Field label="summary">{(id) => <textarea id={id} className="input" rows={4} maxLength={1800}
-      value={profile.summary} onChange={(event) => update({ ...profile, summary: event.target.value })} />}</Field>
+  return <div className="cv-fields structured-profile-form">
+    {panel !== "background" && panel !== "sections" && <div className="cv-field-grid">{primary.map(basic)}{contact.map(basic)}</div>}
+    {panel !== "basics" && <>
     <Field label="skills">{(id) => <Input id={id} maxLength={3250} value={skillsHelp}
       onChange={(event) => {
         const value = event.target.value;
@@ -39,7 +39,7 @@ export function ProfileForm({ profile, update }: { profile: Profile; update: (pr
       }} />}</Field>
     <div aria-label={t("sections")} className="cv-repeat-sections">
       {sections.map((section) => <details className="cv-repeat" key={section}>
-        <summary>{t(section)} <span>({profile[section].length})</span></summary>
+        <summary><strong>{t(section)}</strong><span>{profile[section].length}</span><ChevronDown size={16} aria-hidden="true" /></summary>
         <div className="cv-fields">
           {profile[section].map((entry, position) => {
             function setEntry(key: keyof typeof emptyEntry, value: string) {
@@ -59,13 +59,16 @@ export function ProfileForm({ profile, update }: { profile: Profile; update: (pr
               <Field label="detail">{(id) => <textarea id={id} className="input" rows={3} value={entry.detail} maxLength={1600}
                 onChange={(event) => setEntry("detail", event.target.value)} />}</Field>
               <Button variant="quiet" type="button" onClick={() =>
-                update({ ...profile, [section]: profile[section].filter((_, index) => index !== position) })}>{t("remove")}</Button>
+                update({ ...profile, [section]: profile[section].filter((_, index) => index !== position) })}><Trash2 size={14} aria-hidden="true" />{t("remove")}</Button>
             </fieldset>;
           })}
           <Button variant="outline" type="button" disabled={profile[section].length >= limits[section]}
-            onClick={() => update({ ...profile, [section]: [...profile[section], emptyEntry] })}>{t("add")}</Button>
+            onClick={() => update({ ...profile, [section]: [...profile[section], emptyEntry] })}><Plus size={15} aria-hidden="true" />{t("add")}</Button>
         </div>
       </details>)}
     </div>
+    {panel !== "sections" && <Field label="summary">{(id) => <textarea id={id} className="input" rows={4} maxLength={1800}
+      value={profile.summary} onChange={(event) => update({ ...profile, summary: event.target.value })} />}</Field>}
+    </>}
   </div>;
 }

@@ -1,6 +1,6 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { buildApplication, groundReport, reportMatches, reportSchema, selectionSchema, stripContact } from "@/lib/application/model";
+import { buildApplication, displayDraft, groundReport, groundedReportSchema, reportMatches, reportSchema, selectionSchema, stripContact } from "@/lib/application/model";
 import { emptyEntry, initialProfile } from "@/lib/cv/model";
 import { creditEvent, paddleClientToken, verifyPaddle } from "@/lib/billing/paddle";
 import { createZip } from "@/lib/privacy/zip";
@@ -33,6 +33,87 @@ describe("application generation", () => {
     expect(reportMatches(report, profile).map(({ matched }) => matched)).toEqual([true, false, true]);
     expect(stripContact("Deniz Kaya deniz@example.test +90 555 111 2200 hello", profile))
       .toBe("[private] [private] [private] hello");
+  });
+
+  it("recognizes a translated qualification only when its evidence exists in the candidate facts", () => {
+    const candidate = { ...profile, skills: ["Yazılım testi"] };
+    const result = reportMatches({ position: "Developer", company: "", required: ["software testing", "Kotlin"], preferred: [],
+      candidateMatches: [{ term: "software testing", evidence: "Yazılım testi" }, { term: "Kotlin", evidence: "Worked with Kotlin" }],
+    }, candidate);
+    expect(result.map(({ matched }) => Boolean(matched))).toEqual([true, false]);
+  });
+
+  it("turns verbose extraction into a bounded report without accepting invented qualifications", () => {
+    const qualification = "TypeScript ve SQL kullanarak farklı servisler arasındaki veri akışlarını tasarlayıp üretim ortamında takip etme deneyimi";
+    const source = "Pozisyon: Yazılım Geliştirici\nGereksinimler: " + qualification;
+    const extraction = {
+      position: "Yazılım Geliştirici", company: null,
+      required: [qualification, "İlanda olmayan beceri"], preferred: null,
+    };
+    const extracted = groundedReportSchema(source).parse(extraction);
+    expect(extracted.required).toHaveLength(1);
+    expect(extracted.required[0].length).toBeLessThanOrEqual(80);
+    expect(source).toContain(extracted.required[0]);
+    expect(extracted.preferred).toEqual([]);
+    expect(reportSchema.safeParse(extracted).success).toBe(true);
+    expect(groundedReportSchema(source).safeParse({ ...extraction, position: "CEO" }).success).toBe(false);
+  });
+
+  it("uses the exact advertised title and connects the letter to posting duties and documented project work", () => {
+    const candidate = {
+      ...profile, title: "Web Developer", summary: "Used SQL in reporting workflows.",
+      projects: [{ ...emptyEntry, title: "Mobile prototype", detail: "Built a mobile prototype with an offline workflow." }],
+    };
+    const posting = {
+      position: "Software Developer (Mobile)", company: "Example Studio",
+      required: ["SQL", "Kotlin"], preferred: [], responsibilities: ["offline workflows", "mobile app testing"],
+    };
+    const selection = { skills: [1], experience: [0], evidence: [1], priorities: [0] };
+    const result = buildApplication(candidate, posting, selection, "tr");
+    expect(result.profile.title).toBe(posting.position);
+    expect(result.profile.summary).toContain(posting.position);
+    expect(result.profile.summary).toContain(candidate.projects[0].detail);
+    expect(result.profile.summary).not.toContain(candidate.summary);
+    expect(result.profile.summary).not.toContain("Kotlin");
+    expect(result.profile.experience).toEqual(candidate.experience);
+    expect(result.before.title).toBe("Web Developer");
+    expect(result.cover).toContain("Sayın İnsan Kaynakları Ekibi");
+    expect(result.cover).toContain(posting.company);
+    expect(result.cover).toContain(posting.position);
+    expect(result.cover).toContain(posting.responsibilities[0]);
+    expect(result.cover).toContain(candidate.projects[0].detail);
+    expect(result.cover.split("\n\n").length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("adapts a legacy saved draft on opening while preserving the letter and source profile", () => {
+    const source = { ...profile, title: "Web Developer", summary: "General profile summary." };
+    const posting = { ...report, position: "Mobile Developer", required: ["Kotlin"], responsibilities: ["mobile testing"] };
+    const legacy = { profile: source, language: "tr", cover: "An edited cover letter." };
+    const current = displayDraft(legacy, posting, source);
+    expect(current).toMatchObject({
+      cover: legacy.cover, profile: { title: posting.position, summary: expect.stringContaining("mobile testing") },
+    });
+    expect(current).not.toMatchObject({ profile: { summary: source.summary } });
+    expect(source.title).toBe("Web Developer");
+    expect(displayDraft(current, posting, source)).toBe(current);
+    const letter = { ...legacy, focus: "letter" };
+    expect(displayDraft(letter, posting, source)).toBe(letter);
+  });
+
+  it("moves matching project and experience details first while retaining their source facts", () => {
+    const candidate = {
+      ...profile,
+      experience: [{ ...profile.experience[0], detail: "Maintained billing views. Implemented Android offline synchronization." }],
+      projects: [
+        { ...emptyEntry, title: "Billing dashboard", detail: "Visualized revenue traffic." },
+        { ...emptyEntry, title: "Mobile prototype", detail: "Wrote setup docs. Tested Android devices." },
+      ],
+    };
+    const posting = { ...report, position: "Android Engineer", required: ["Android"], preferred: [] };
+    const tailored = buildApplication(candidate, posting, { skills: [], experience: [], evidence: [2] }, "en").profile;
+    expect(tailored.experience[0]).toEqual({ ...candidate.experience[0], detail: "Implemented Android offline synchronization.\nMaintained billing views." });
+    expect(tailored.projects.map(({ title }) => title)).toEqual(["Mobile prototype", "Billing dashboard"]);
+    expect(tailored.projects[0].detail).toBe("Tested Android devices.\nWrote setup docs.");
   });
 });
 

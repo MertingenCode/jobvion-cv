@@ -12,7 +12,9 @@ export function MobileNavigation({ label, links }: {
   const trigger = useRef<HTMLElement>(null);
 
   return (
-    <details className="mobile-navigation" ref={disclosure} onKeyDown={(event) => {
+    <details className="mobile-navigation" ref={disclosure} onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) event.currentTarget.open = false;
+    }} onKeyDown={(event) => {
       if (event.key === "Escape" && disclosure.current?.open) {
         disclosure.current.open = false;
         trigger.current?.focus();

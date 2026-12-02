@@ -1,7 +1,7 @@
 import { scoreProfile } from "@/lib/cv/check";
 import { sampleProfile } from "@/lib/cv/sample";
 import { getTemplate } from "@/lib/cv/templates";
-import { Check } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, FilePlus2, FileScan, Mail } from "lucide-react";
 import type { Destination } from "@/lib/auth/destination";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -9,6 +9,7 @@ import { OtpForm } from "@/components/auth/otp-form";
 import { Button } from "@/components/ui/button";
 import { socialAuth } from "@/lib/auth/actions";
 import type { Locale } from "@/i18n/config";
+import SpotlightCard from "@/components/react-bits/spotlight-card";
 
 function ProviderIcon({ provider }: { provider: "google" | "apple" }) {
   return <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" focusable="false">
@@ -25,20 +26,43 @@ export function AuthScreen({ locale, mode, status, siteKey, nonce, destination }
   const t = useTranslations();
   const marketing = useTranslations("landing");
   const auth = useTranslations("authFlow");
-  const sample = scoreProfile(sampleProfile(locale), getTemplate("essential")!, false);
+  const cv = useTranslations("cv");
+  const profile = sampleProfile(locale);
+  const sample = scoreProfile(profile, getTemplate("essential")!, false);
   const opposite = mode === "login" ? "signup" : "login";
   const feedback = status === "failed" || status === "unavailable" || status === "limited" ? status : null;
-  return <section className="container identity-layout">
-    <aside className="identity-context">
-      <h2>{marketing("authHeading")}</h2><p>{marketing("authIntro")}</p>
-      <ul>{(["newTitle", "importTitle", "tailorTitle", "letterTitle"] as const).map((key) =>
-        <li key={key}><Check size={18} aria-hidden="true" />{marketing(key)}</li>)}</ul>
-      <Link className="auth-proof" href={`/${locale}#cv-check`}>
-        <span>{marketing("example")}<strong>{marketing("score")}</strong></span>
-        <b>{sample.score}<small>/100</small></b>
-      </Link>
+  const capabilities = [
+    { title: "newTitle", body: "newBody", Icon: FilePlus2 },
+    { title: "tailorTitle", body: "tailorBody", Icon: BriefcaseBusiness },
+    { title: "importTitle", body: "importBody", Icon: FileScan },
+    { title: "letterTitle", body: "letterBody", Icon: Mail },
+  ] as const;
+  return <section className="container corporate-auth">
+    <aside className="corporate-auth-context">
+      <div className="corporate-auth-introduction"><h2>{marketing("authHeading")}</h2><p>{marketing("authIntro")}</p></div>
+      {/* Adapted from Watermelon UI bento-01's layered product-panel composition. */}
+      <div className="auth-studio-bento">
+        <div className="auth-studio-paper">
+          <span className="auth-studio-example">{marketing("example")}</span>
+          <h3>{profile.name}</h3><p className="auth-studio-role">{profile.title}</p>
+          <div className="auth-studio-paper-sections"><section><h4>{cv("summary")}</h4><p>{profile.summary}</p></section>
+          <section><h4>{cv("skills")}</h4><ul>{profile.skills.slice(0, 5).map((skill) => <li key={skill}>{skill}</li>)}</ul></section></div>
+        </div>
+        <SpotlightCard className="auth-studio-feedback">
+          <Link className="corporate-auth-proof" href={`/${locale}#cv-check`}>
+            <span className="corporate-auth-score">{sample.score}<small>/100</small></span>
+            <span><strong>{marketing("score")}</strong><small>{marketing("sampleResult")}</small></span>
+            <ArrowUpRight size={20} aria-hidden="true" />
+          </Link>
+        </SpotlightCard>
+      </div>
+      <ul className="corporate-auth-capabilities">{capabilities.map(({ title, body, Icon }) =>
+        <li key={title}><span className="corporate-auth-capability-icon"><Icon size={20} strokeWidth={1.6} aria-hidden="true" /></span>
+          <div><strong>{marketing(title)}</strong><p>{marketing(body)}</p></div>
+        </li>)}</ul>
     </aside>
-    <div className="auth-main identity-panel">
+    <div className="auth-main corporate-auth-panel">
+      <div className="corporate-auth-form">
       <h1>{t(mode)}</h1>
       <p className="lede">{auth(mode === "login" ? "loginIntro" : "signupIntro")}</p>
       {feedback && <p className="form-error" role="alert">{t(feedback)}</p>}
@@ -55,6 +79,7 @@ export function AuthScreen({ locale, mode, status, siteKey, nonce, destination }
         {t(mode === "login" ? "needAccount" : "haveAccount")}{" "}
         <Link href={`/${locale}/${opposite}` + (destination ? "?next=" + destination : "")}>{t(opposite)}</Link>
       </p>
+      </div>
     </div>
   </section>;
 }

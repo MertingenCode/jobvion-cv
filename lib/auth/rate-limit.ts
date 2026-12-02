@@ -6,10 +6,11 @@ import { Redis } from "@upstash/redis";
 import { headers } from "next/headers";
 import { readEnv } from "@/lib/env";
 
-type Scope = "otp-send" | "otp-verify" | "oauth" | "admin" | "editorial" | "mfa" | "cv" | "portrait" | "pdf" | "application" | "billing" | "privacy";
 const spanMs = 10 * 60 * 1000;
 const localWindows = new Map<string, { count: number; expires: number }>();
-const limits = { "otp-send": 5, "otp-verify": 12, oauth: 10, admin: 30, editorial: 80, mfa: 12, cv: 180, portrait: 15, pdf: 20, application: 30, billing: 15, privacy: 8 } as const;
+const limits = { "otp-send": 5, "otp-verify": 12, oauth: 10, admin: 30, editorial: 80, mfa: 12, cv: 180,
+  portrait: 15, pdf: 20, application: 30, "job-source": 12, "cv-import": 10, billing: 15, privacy: 8 } as const;
+type Scope = keyof typeof limits;
 
 export async function allowAuthAttempt(scope: Scope, subject?: string) {
   const env = readEnv();

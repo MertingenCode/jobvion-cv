@@ -25,15 +25,20 @@ export function cvPost(path: string, body: unknown) {
   return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 }
 
-export async function downloadCv(payload: unknown): Promise<CvErrorCode | null> {
+export const tailoredCvFilename = "Jobvion-Tailored-CV.pdf";
+
+export async function downloadCv(payload: unknown, filename = "Jobvion-CV.pdf"): Promise<CvErrorCode | null> {
   try {
     const response = await cvPost("/api/cv/pdf", payload);
     if (!response.ok) return await responseError(response);
+    if (!response.headers.get("content-type")?.startsWith("application/pdf")) return "unavailable";
     const url = URL.createObjectURL(await response.blob());
     const link = document.createElement("a");
     link.href = url;
-    link.download = "Jobvion-CV.pdf";
+    link.download = filename;
+    document.body.append(link);
     link.click();
+    link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
     return null;
   } catch {

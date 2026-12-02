@@ -17,7 +17,7 @@ sql_paths = ["./seed.sql", "./blog-drafts.sql"]
 enabled = true
 port = 54323
 
-[inbucket]
+[local_smtp]
 enabled = true
 port = 54324
 

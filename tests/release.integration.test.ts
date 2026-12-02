@@ -29,6 +29,29 @@ async function rejection(db: Client, sql: string, args: unknown[], code: string)
 }
 
 describe.runIf(Boolean(database))("release database", () => {
+  it("deletes only owned inactive application content and retains the financial run", () => fixture(async (db, user, other) => {
+    const job = randomUUID(), request = randomUUID();
+    await db.query("insert into public.job_matches(id,user_id,profile,report) values ($1,$2,'{}','{}')", [job,user]);
+    const remove = async (actor: string) => (await db.query("select public.delete_application($1,$2) as result", [actor,job])).rows[0].result;
+    expect(await remove(other)).toBe("notFound");
+    const run = (await db.query("select public.start_application($1,$2,$3,false) as result", [user,job,request])).rows[0].result.run;
+    expect(await remove(user)).toBe("running");
+    await db.query("select public.finish_application($1,$2,$3,$4)", [user,job,request,{cover:"Synthetic letter"}]);
+    expect(await remove(user)).toBe("deleted");
+    expect(await remove(user)).toBe("notFound");
+    expect((await db.query("select 1 from public.application_packs where job_id=$1",[job])).rowCount).toBe(0);
+    expect((await db.query("select 1 from public.generation_runs where id=$1",[run])).rowCount).toBe(1);
+  }));
+
+  it("settles unused AI reservations once and does not reserve the same request twice", () => fixture(async (db) => {
+    const id = randomUUID();
+    const before = (await db.query("select coalesce((select reserved from public.llm_daily_budget where day=(statement_timestamp() at time zone 'UTC')::date),0) as amount")).rows[0].amount;
+    for (let i=0;i<2;i++) expect((await db.query("select public.reserve_generation_budget($1,1000,$2) as ok", [id,before+1000])).rows[0].ok).toBe(true);
+    for (let i=0;i<2;i++) await db.query("select public.settle_generation_budget($1,100)", [id]);
+    expect((await db.query("select reserved from public.llm_daily_budget where day=(statement_timestamp() at time zone 'UTC')::date")).rows[0].reserved).toBe(before+100);
+    expect((await db.query("select public.reserve_generation_budget($1,1000,$2) as ok", [id,before+2000])).rows[0].ok).toBe(false);
+  }));
+
   it("spends once, restores on failure, and enforces three regeneration attempts", () => fixture(async (db,user) => {
     const job = randomUUID();
     await db.query("insert into public.job_matches(id,user_id,profile,report) values ($1,$2,'{}','{}')", [job,user]);

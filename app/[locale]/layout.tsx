@@ -13,6 +13,10 @@ import "@fontsource-variable/funnel-sans";
 import "@fontsource-variable/inter";
 import "../globals.css";
 import "../site.css";
+import "../corporate.css";
+import "../auth-corporate.css";
+import "../reading-corporate.css";
+import "../studio.css";
 
 export function generateMetadata() {
   return { metadataBase: new URL(readEnv().APP_ORIGIN) };

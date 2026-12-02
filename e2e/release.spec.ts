@@ -53,7 +53,7 @@ test("offers a real ATS example and routes start options to the appropriate sign
 });
 
 test("protects release endpoints and keeps draft covers private", async ({ request }) => {
-  for (const path of ["/api/application", "/api/account", "/api/billing/checkout"])
+  for (const path of ["/api/application", "/api/application/source", "/api/cv/import", "/api/account", "/api/billing/checkout"])
     expect((await request.post(path, { data: {} })).status()).toBe(401);
   expect((await request.post("/api/admin/promotion", { data: {} })).status()).toBe(403);
   expect((await request.post("/api/internal/maintenance")).status()).toBe(403);

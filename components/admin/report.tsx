@@ -4,6 +4,7 @@ import type { Locale } from "@/i18n/config";
 import type { serverSupabase } from "@/lib/supabase/server";
 import { utcLabel } from "@/lib/admin/ui";
 import { Button } from "@/components/ui/button";
+import { DataChart } from "@/components/charts/data-chart";
 
 export const reportSections = ["analytics", "ai-usage", "finance", "credits", "system"] as const;
 type Section = (typeof reportSections)[number] | "overview";
@@ -65,11 +66,19 @@ export async function Report({ locale, db, section, period }: {
               <th scope="row">{row.currency}</th><td>{orderAmount(row.gross, row.currency)}</td><td>{orderAmount(row.refunded, row.currency)}</td>
             </tr>)}</tbody>
           </table></div> : <p>{t("empty")}</p>}
+          <div className="report-chart-grid">{report.finance.map((row) => {
+            const digits = new Intl.NumberFormat(locale, { style: "currency", currency: row.currency }).resolvedOptions().maximumFractionDigits ?? 2;
+            return <DataChart key={row.currency} title={row.currency} locale={locale} currency={row.currency}
+              items={[{label:t("gross"),value:row.gross/10**digits},{label:t("refunded"),value:row.refunded/10**digits}]} />;
+          })}</div>
         </> : <>
           <dl className="studio-list">{keys.map((key) => {
             const value = report[key];
             return <div key={key}><dt>{t(key)}</dt><dd>{value === null ? t("empty") : key === "aiCost" ? money(value, "USD") : number.format(value)}</dd></div>;
           })}</dl>
+          {section !== "credits" && <DataChart locale={locale} title={t(section === "ai-usage" ? "ai-usage" : "analytics")}
+            items={(section === "ai-usage" ? ["aiCalls","aiFailures"] as const : ["savedCvs","completedPacks","coverLetters"] as const)
+              .map((key) => ({label:t(key),value:report[key]}))} />}
           <p className="studio-meta">{t(section === "ai-usage" ? "aiDefinition" : section === "credits" ? "source" : "activeDefinition")}</p>
         </>}
       </> : <p role="status">{t("unavailable")}</p>}

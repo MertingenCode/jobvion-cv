@@ -1,7 +1,7 @@
 import type { Locale } from "@/i18n/config";
 
 const destinations = {
-  cv: "/app/cv?mode=new",
+  cv: "/app/application?mode=new",
   import: "/app/cv?mode=import",
   tailor: "/app/application",
   letter: "/app/application?mode=letter",

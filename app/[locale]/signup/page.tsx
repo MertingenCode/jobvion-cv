@@ -18,7 +18,7 @@ export default async function Signup({ params, searchParams }: { params: Promise
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
-  const destination = selectDestination((await searchParams).next);
+  const destination = selectDestination((await searchParams).next) ?? "cv";
   if (await verifiedUserId()) redirect(workspacePath(locale, destination));
   const nonce = (await headers()).get("x-jobvion-nonce") ?? undefined;
   return <AuthScreen destination={destination} locale={locale} mode="signup" siteKey={signupSiteKey()} nonce={nonce} />;
